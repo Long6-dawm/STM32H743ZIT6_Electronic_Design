@@ -30,6 +30,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "rms_amplitude.h"
+#include "flat_top_data.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -39,7 +40,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define ADC_BUF_SIZE 1024
+#define ADC_BUF_SIZE 4096
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -54,7 +55,6 @@ static uint16_t adc_buf[ADC_BUF_SIZE];
 static uint16_t local_buf[ADC_BUF_SIZE];
 static volatile uint8_t adc_done;
 static volatile uint16_t adc_idx;
-static uint32_t diag_tick;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -130,22 +130,16 @@ int main(void)
     {
       adc_done = 0;
       memcpy(local_buf, adc_buf, ADC_BUF_SIZE * sizeof(uint16_t));
-      float amp = Measuring_Sine_Amplitude(ADC_BUF_SIZE, local_buf);
+      float amp_rms = Measuring_Sine_Amplitude(ADC_BUF_SIZE, local_buf);
+      float amp_fft = Sin_Amp_FFT(local_buf);
       static uint32_t cb_cnt;
       cb_cnt++;
       if (cb_cnt <= 5 || (cb_cnt % 50) == 0)
       {
-        printf("[%lu] Amp=%.4fV  raw[0..2]=%u %u %u\r\n",
-               cb_cnt, amp, local_buf[0], local_buf[1], local_buf[2]);
+        printf("[%lu] RMS=%.4fV  FFT=%.4fV  raw[0..2]=%u %u %u\r\n",
+               cb_cnt, amp_rms, amp_fft,
+               local_buf[0], local_buf[1], local_buf[2]);
       }
-    }
-    if ((HAL_GetTick() - diag_tick) > 3000)
-    {
-      diag_tick = HAL_GetTick();
-      uint32_t tc = (uint32_t)TIM2->CNT;
-      uint16_t isr = (uint16_t)ADC1->ISR;
-      uint32_t nvic = (NVIC->ISER[((uint32_t)ADC_IRQn) >> 5] >> ((uint32_t)ADC_IRQn & 0x1F)) & 1;
-      printf("T=%lu ISR=%u NVIC=%lu\r\n", tc, isr, nvic);
     }
   }
     /* USER CODE END 3 */
