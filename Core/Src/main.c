@@ -50,11 +50,11 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-static uint16_t adc_buf[ADC_BUF_SIZE] __attribute__((section(".dma_buf"), aligned(32)));
+static uint16_t adc_buf[ADC_BUF_SIZE];
 static uint16_t local_buf[ADC_BUF_SIZE];
 static volatile uint8_t adc_done;
-static volatile uint32_t cb_cnt;
-static uint32_t last_tick;
+static volatile uint16_t adc_idx;
+static uint32_t diag_tick;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -111,6 +111,7 @@ int main(void)
   {
     Error_Handler();
   }
+  __HAL_ADC_ENABLE_IT(&hadc1, ADC_IT_EOC);
   if (HAL_TIM_Base_Start(&htim2) != HAL_OK)
   {
     Error_Handler();
@@ -128,10 +129,9 @@ int main(void)
     if (adc_done)
     {
       adc_done = 0;
-      SCB_InvalidateDCache_by_Addr((uint32_t *)adc_buf,
-                                    ADC_BUF_SIZE * sizeof(uint16_t));
       memcpy(local_buf, adc_buf, ADC_BUF_SIZE * sizeof(uint16_t));
       float amp = Measuring_Sine_Amplitude(ADC_BUF_SIZE, local_buf);
+      static uint32_t cb_cnt;
       cb_cnt++;
       if (cb_cnt <= 5 || (cb_cnt % 50) == 0)
       {
@@ -139,13 +139,16 @@ int main(void)
                cb_cnt, amp, local_buf[0], local_buf[1], local_buf[2]);
       }
     }
-    if (!adc_done && ((HAL_GetTick() - last_tick) > 2000))
+    if ((HAL_GetTick() - diag_tick) > 3000)
     {
-      last_tick = HAL_GetTick();
-      printf("NO ADC DATA: cb=%lu done=%u\r\n", cb_cnt, adc_done);
+      diag_tick = HAL_GetTick();
+      uint32_t tc = (uint32_t)TIM2->CNT;
+      uint16_t isr = (uint16_t)ADC1->ISR;
+      uint32_t nvic = (NVIC->ISER[((uint32_t)ADC_IRQn) >> 5] >> ((uint32_t)ADC_IRQn & 0x1F)) & 1;
+      printf("T=%lu ISR=%u NVIC=%lu\r\n", tc, isr, nvic);
     }
-    /* USER CODE END 3 */
   }
+    /* USER CODE END 3 */
 }
 
 /**
@@ -211,7 +214,12 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 {
   if (hadc->Instance == ADC1)
   {
-    adc_done = 1;
+    adc_buf[adc_idx++] = (uint16_t)HAL_ADC_GetValue(hadc);
+    if (adc_idx >= ADC_BUF_SIZE)
+    {
+      adc_idx = 0;
+      adc_done = 1;
+    }
   }
 }
 
