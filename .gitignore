@@ -1,0 +1,27 @@
+# Build output
+build/
+
+# IDE
+.vscode/.browse.*
+*.suo
+*.user
+*.sln
+*.vcxproj*
+*.tmp
+
+# STM32CubeIDE
+.settings/
+.project
+.cproject
+*.launch
+Debug/
+Release/
+Drivers/CMSIS/Lib/
+ide.store.json
+*.mxproject.*
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

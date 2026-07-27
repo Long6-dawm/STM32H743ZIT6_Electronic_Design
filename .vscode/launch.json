@@ -1,0 +1,22 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug (ST-Link)",
+            "cwd": "${workspaceFolder}",
+            "executable": "${command:cmake.launchTargetPath}",
+            "request": "launch",
+            "type": "cortex-debug",
+            "servertype": "stlink",
+            "v1": true,
+            "device": "STM32H743ZITx",
+            "interface": "swd",
+            "runToEntryPoint": "main",
+            "svdFile": "",
+            "showDevDebugOutput": "none",
+            "preLaunchTask": "CMake: Build",
+            "gdbPath": "arm-none-eabi-gdb",
+            "serverpath": "ST-LINK_gdbserver"
+        }
+    ]
+}
