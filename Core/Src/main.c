@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include "rms_amplitude.h"
 #include "flat_top_data.h"
+#include "zero_cross.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -55,6 +56,7 @@ static uint16_t adc_buf[ADC_BUF_SIZE];
 static uint16_t local_buf[ADC_BUF_SIZE];
 static volatile uint8_t adc_done;
 static volatile uint16_t adc_idx;
+static float32_t zc_buf[1024];
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -132,12 +134,19 @@ int main(void)
       memcpy(local_buf, adc_buf, ADC_BUF_SIZE * sizeof(uint16_t));
       float amp_rms = Measuring_Sine_Amplitude(ADC_BUF_SIZE, local_buf);
       float amp_fft = Sin_Amp_FFT(local_buf);
+      float zc_dc = 0.0f;
+      for (int i = 0; i < 1024; i++)
+        zc_dc += (float)local_buf[i];
+      zc_dc /= 1024.0f;
+      for (int i = 0; i < 1024; i++)
+        zc_buf[i] = ((float)local_buf[i] - zc_dc) * (3.3f / 65536.0f);
+      float freq = ZeroCross_Freq(zc_buf, 1024, 100000.0f);
       static uint32_t cb_cnt;
       cb_cnt++;
       if (cb_cnt <= 5 || (cb_cnt % 50) == 0)
       {
-        printf("[%lu] RMS=%.4fV  FFT=%.4fV  raw[0..2]=%u %u %u\r\n",
-               cb_cnt, amp_rms, amp_fft,
+        printf("[%lu] RMS=%.4fV  FFT=%.4fV  Freq=%.1fHz  raw[0..2]=%u %u %u\r\n",
+               cb_cnt, amp_rms, amp_fft, freq,
                local_buf[0], local_buf[1], local_buf[2]);
       }
     }
