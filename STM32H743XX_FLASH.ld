@@ -185,6 +185,15 @@ SECTIONS
     __bss_end__ = _ebss;
   } >DTCMRAM
 
+  /* DMA-accessible buffer section (AXI SRAM) */
+  .dma_buf (NOLOAD) :
+  {
+    . = ALIGN(32);
+    *(.dma_buf)
+    *(.dma_buf*)
+    . = ALIGN(32);
+  } >RAM
+
   /* User_heap_stack section, used to check that there is enough RAM left */
   ._user_heap_stack :
   {

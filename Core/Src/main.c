@@ -27,7 +27,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <string.h>
+#include <stdio.h>
+#include "rms_amplitude.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -37,7 +39,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define ADC_BUF_SIZE 1024
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -48,7 +50,11 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+static uint16_t adc_buf[ADC_BUF_SIZE] __attribute__((section(".dma_buf"), aligned(32)));
+static uint16_t local_buf[ADC_BUF_SIZE];
+static volatile uint8_t adc_done;
+static volatile uint32_t cb_cnt;
+static uint32_t last_tick;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -100,7 +106,16 @@ int main(void)
   MX_TIM2_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  HAL_UART_Transmit(&huart1, (uint8_t *)"H743 RMS Amplitude Test\r\n", 26, 100);
+  if (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_buf, ADC_BUF_SIZE) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_Base_Start(&htim2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  HAL_UART_Transmit(&huart1, (uint8_t *)"START\r\n", 7, 100);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -110,8 +125,27 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    if (adc_done)
+    {
+      adc_done = 0;
+      SCB_InvalidateDCache_by_Addr((uint32_t *)adc_buf,
+                                    ADC_BUF_SIZE * sizeof(uint16_t));
+      memcpy(local_buf, adc_buf, ADC_BUF_SIZE * sizeof(uint16_t));
+      float amp = Measuring_Sine_Amplitude(ADC_BUF_SIZE, local_buf);
+      cb_cnt++;
+      if (cb_cnt <= 5 || (cb_cnt % 50) == 0)
+      {
+        printf("[%lu] Amp=%.4fV  raw[0..2]=%u %u %u\r\n",
+               cb_cnt, amp, local_buf[0], local_buf[1], local_buf[2]);
+      }
+    }
+    if (!adc_done && ((HAL_GetTick() - last_tick) > 2000))
+    {
+      last_tick = HAL_GetTick();
+      printf("NO ADC DATA: cb=%lu done=%u\r\n", cb_cnt, adc_done);
+    }
+    /* USER CODE END 3 */
   }
-  /* USER CODE END 3 */
 }
 
 /**
@@ -173,7 +207,19 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
+{
+  if (hadc->Instance == ADC1)
+  {
+    adc_done = 1;
+  }
+}
 
+int __io_putchar(int ch)
+{
+  HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 10);
+  return ch;
+}
 /* USER CODE END 4 */
 
  /* MPU Configuration */

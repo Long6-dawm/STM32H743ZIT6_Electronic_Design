@@ -42,27 +42,31 @@ add_subdirectory(cmake/stm32cubemx)
 
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined library search paths
+    ${CMAKE_SOURCE_DIR}/Drivers/CMSIS/DSP/Lib/GCC
 )
+
+# ---- Algorithm library sources ----
+file(GLOB ALGORITHM_SRCS "${CMAKE_SOURCE_DIR}/Algorithm/Src/*.c")
+list(FILTER ALGORITHM_SRCS EXCLUDE REGEX "mag_phase\\.c$")
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
+    ${ALGORITHM_SRCS}
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths
+    ${CMAKE_SOURCE_DIR}/Algorithm/Inc
+    ${CMAKE_SOURCE_DIR}/Drivers/CMSIS/DSP/Include
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined symbols
+    ARM_MATH_CM7
 )
 
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
-
-    # Add user defined libraries
+    arm_cortexM7lfsp_math
 )
