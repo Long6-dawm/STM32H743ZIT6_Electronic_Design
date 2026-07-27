@@ -32,6 +32,7 @@
 #include "rms_amplitude.h"
 #include "flat_top_data.h"
 #include "zero_cross.h"
+#include "ad9226.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -52,10 +53,10 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-static uint16_t adc_buf[ADC_BUF_SIZE];
+uint16_t adc_buf[ADC_BUF_SIZE];
 static uint16_t local_buf[ADC_BUF_SIZE];
-static volatile uint8_t adc_done;
-static volatile uint16_t adc_idx;
+volatile uint8_t  adc_done;
+volatile uint16_t adc_idx;
 static float32_t zc_buf[1024];
 /* USER CODE END PV */
 
@@ -108,16 +109,9 @@ int main(void)
   MX_TIM2_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_UART_Transmit(&huart1, (uint8_t *)"H743 RMS Amplitude Test\r\n", 26, 100);
-  if (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_buf, ADC_BUF_SIZE) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  __HAL_ADC_ENABLE_IT(&hadc1, ADC_IT_EOC);
-  if (HAL_TIM_Base_Start(&htim2) != HAL_OK)
-  {
-    Error_Handler();
-  }
+  HAL_UART_Transmit(&huart1, (uint8_t *)"H743 AD9226 Test\r\n", 18, 100);
+  AD9226_Init();
+  AD9226_Start();
   HAL_UART_Transmit(&huart1, (uint8_t *)"START\r\n", 7, 100);
   /* USER CODE END 2 */
 
