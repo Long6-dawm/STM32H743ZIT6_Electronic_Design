@@ -110,6 +110,7 @@ int main(void)
   MX_ADC1_Init();
   MX_TIM2_Init();
   MX_USART1_UART_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
   HAL_UART_Transmit(&huart1, (uint8_t *)"H743 AD9226 Test\r\n", 18, 100);
   AD9226_Init();
@@ -137,7 +138,7 @@ int main(void)
       zc_dc /= 1024.0f;
       for (int i = 0; i < 1024; i++)
         zc_buf[i] = ((float)local_buf[i] - zc_dc) * (10.0f / 65536.0f);
-      float freq = ZeroCross_Freq(zc_buf, 1024, 1000000.0f);
+      float freq = ZeroCross_Freq(zc_buf, 1024, 2000000.0f);
       static uint32_t cb_cnt;
       cb_cnt++;
       if (cb_cnt == 1 || (cb_cnt % 100) == 0)
@@ -147,7 +148,7 @@ int main(void)
       }
     }
   }
-    /* USER CODE END 3 */
+  /* USER CODE END 3 */
 }
 
 /**
