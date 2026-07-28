@@ -870,7 +870,7 @@ float Sin_Amp_FFT(uint16_t *AD_Value)
 
 	for(k=0;k<Length;k++)
 	{
-		FFT_Output[2*k] = AD_Value[k]*flattop_window[k]/65536*3.3;
+		FFT_Output[2*k] = AD_Value[k]*flattop_window[k]/65536*10;
 		FFT_Output[2*k+1]=0;
 	}
 
@@ -912,7 +912,7 @@ float Square_Amp_FFT(uint16_t *AD_Value)
 
 		for(k=0;k<Length;k++)
 	{
-		  FFT_Output[2*k] = AD_Value[k]*flattop_window[k]/65536*3.3;
+		  FFT_Output[2*k] = AD_Value[k]*flattop_window[k]/65536*10;
 			FFT_Output[2*k+1]=0;
 	}
 
@@ -964,7 +964,7 @@ float Triangle_Amp_FFT(uint16_t *AD_Value)
 
 		for(k=0;k<Length;k++)
 	{
-		  FFT_Output[2*k] = AD_Value[k]*flattop_window[k]/65536*3.3;
+		  FFT_Output[2*k] = AD_Value[k]*flattop_window[k]/65536*10;
 			FFT_Output[2*k+1]=0;
 	}
 

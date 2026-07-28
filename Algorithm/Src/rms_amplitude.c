@@ -8,7 +8,7 @@
 #include <math.h>
 #include <stddef.h>
 
-#define ADC_LSB_VOLTS (3.3f / 65536.0f)
+#define ADC_LSB_VOLTS (10.0f / 65536.0f)
 
 static float measure_amplitude(uint16_t length,
                                const uint16_t *ad_value,

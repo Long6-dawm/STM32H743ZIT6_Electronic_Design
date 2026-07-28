@@ -133,15 +133,14 @@ int main(void)
         zc_dc += (float)local_buf[i];
       zc_dc /= 1024.0f;
       for (int i = 0; i < 1024; i++)
-        zc_buf[i] = ((float)local_buf[i] - zc_dc) * (3.3f / 65536.0f);
-      float freq = ZeroCross_Freq(zc_buf, 1024, 100000.0f);
+        zc_buf[i] = ((float)local_buf[i] - zc_dc) * (10.0f / 65536.0f);
+      float freq = ZeroCross_Freq(zc_buf, 1024, 240000.0f);
       static uint32_t cb_cnt;
       cb_cnt++;
       if (cb_cnt <= 5 || (cb_cnt % 50) == 0)
       {
-        printf("[%lu] RMS=%.4fV  FFT=%.4fV  Freq=%.1fHz  raw[0..2]=%u %u %u\r\n",
-               cb_cnt, amp_rms, amp_fft, freq,
-               local_buf[0], local_buf[1], local_buf[2]);
+        printf("[%lu] RMS=%.4fV  FFT=%.4fV  Freq=%.1fHz\r\n",
+               cb_cnt, amp_rms, amp_fft, freq);
       }
     }
   }

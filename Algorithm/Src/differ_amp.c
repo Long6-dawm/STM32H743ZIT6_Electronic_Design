@@ -6,7 +6,7 @@
 #include "differ_amp.h"
 
 #include <stdint.h>
-#define C (3.3/65536)
+#define C (10.0/65536)
 
 static float32_t median_differ = 0, average = 0;
 static float differ_data[1023];
