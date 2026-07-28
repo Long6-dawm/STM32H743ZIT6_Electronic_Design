@@ -7,7 +7,9 @@
 
 extern volatile uint8_t  adc_done;
 extern volatile uint16_t adc_idx;
-extern uint16_t adc_buf[];
+extern volatile uint8_t  active_buf;
+extern uint16_t adc_buf0[];
+extern uint16_t adc_buf1[];
 
 static TIM_HandleTypeDef htim3;
 
@@ -32,7 +34,7 @@ void AD9226_Init(void)
     gpio.Pin   = GPIO_PIN_0;
     gpio.Mode  = GPIO_MODE_OUTPUT_PP;
     gpio.Pull  = GPIO_PULLUP;
-    gpio.Speed = GPIO_SPEED_FREQ_LOW;
+    gpio.Speed = GPIO_SPEED_FREQ_HIGH;
     HAL_GPIO_Init(GPIOC, &gpio);
     HAL_GPIO_WritePin(GPIOC, GPIO_PIN_0, GPIO_PIN_SET);
 
@@ -52,7 +54,7 @@ void AD9226_Start(void)
     htim3.Instance = TIM3;
     htim3.Init.Prescaler         = 0;
     htim3.Init.CounterMode       = TIM_COUNTERMODE_UP;
-    htim3.Init.Period            = 999;     /* 240MHz/1000 = 240kHz */
+    htim3.Init.Period            = 239;     /* 240MHz/240 = 1MHz */
     htim3.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
     htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
     HAL_TIM_Base_Init(&htim3);
@@ -65,14 +67,16 @@ void AD9226_Start(void)
 void TIM3_IRQHandler(void)
 {
     uint16_t raw;
+    uint16_t *pbuf = active_buf ? adc_buf1 : adc_buf0;
     __HAL_TIM_CLEAR_FLAG(&htim3, TIM_FLAG_UPDATE);
     GPIOC->BSRR  = (uint32_t)GPIO_PIN_0 << 16U;
     raw = (uint16_t)(GPIOB->IDR & 0x0FFF);
-    adc_buf[adc_idx] = (uint16_t)(__RBIT(raw) >> 20) << 4;
+    pbuf[adc_idx] = (uint16_t)(__RBIT(raw) >> 20) << 4;
     GPIOC->BSRR  = GPIO_PIN_0;
     adc_idx++;
     if (adc_idx >= AD9226_BUF_SIZE) {
-        adc_idx  = 0;
-        adc_done = 1;
+        adc_idx    = 0;
+        active_buf = (uint8_t)!active_buf;
+        adc_done   = 1;
     }
 }

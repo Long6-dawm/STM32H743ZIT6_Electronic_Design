@@ -53,10 +53,12 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-uint16_t adc_buf[ADC_BUF_SIZE];
+uint16_t adc_buf0[ADC_BUF_SIZE];
+uint16_t adc_buf1[ADC_BUF_SIZE];
 static uint16_t local_buf[ADC_BUF_SIZE];
 volatile uint8_t  adc_done;
 volatile uint16_t adc_idx;
+volatile uint8_t  active_buf;
 static float32_t zc_buf[1024];
 /* USER CODE END PV */
 
@@ -124,8 +126,9 @@ int main(void)
     /* USER CODE BEGIN 3 */
     if (adc_done)
     {
+      uint16_t *src = active_buf ? adc_buf0 : adc_buf1;
       adc_done = 0;
-      memcpy(local_buf, adc_buf, ADC_BUF_SIZE * sizeof(uint16_t));
+      memcpy(local_buf, src, ADC_BUF_SIZE * sizeof(uint16_t));
       float amp_rms = Measuring_Sine_Amplitude(ADC_BUF_SIZE, local_buf);
       float amp_fft = Sin_Amp_FFT(local_buf);
       float zc_dc = 0.0f;
@@ -134,10 +137,10 @@ int main(void)
       zc_dc /= 1024.0f;
       for (int i = 0; i < 1024; i++)
         zc_buf[i] = ((float)local_buf[i] - zc_dc) * (10.0f / 65536.0f);
-      float freq = ZeroCross_Freq(zc_buf, 1024, 240000.0f);
+      float freq = ZeroCross_Freq(zc_buf, 1024, 1000000.0f);
       static uint32_t cb_cnt;
       cb_cnt++;
-      if (cb_cnt <= 5 || (cb_cnt % 50) == 0)
+      if (cb_cnt == 1 || (cb_cnt % 100) == 0)
       {
         printf("[%lu] RMS=%.4fV  FFT=%.4fV  Freq=%.1fHz\r\n",
                cb_cnt, amp_rms, amp_fft, freq);
@@ -208,15 +211,7 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 {
-  if (hadc->Instance == ADC1)
-  {
-    adc_buf[adc_idx++] = (uint16_t)HAL_ADC_GetValue(hadc);
-    if (adc_idx >= ADC_BUF_SIZE)
-    {
-      adc_idx = 0;
-      adc_done = 1;
-    }
-  }
+  (void)hadc;
 }
 
 int __io_putchar(int ch)
