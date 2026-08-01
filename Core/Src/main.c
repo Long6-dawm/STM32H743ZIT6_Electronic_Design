@@ -130,7 +130,7 @@ int main(void)
       adc_done = 0;
       memcpy(local_buf, src, ADC_BUF_SIZE * sizeof(uint16_t));
       float amp_rms = Measuring_Sine_Amplitude(ADC_BUF_SIZE, local_buf);
-      float amp_fft = Sin_Amp_FFT(local_buf);
+      float amp_fft = Sin_Amp_FFT(local_buf) * 0.78f;
       float zc_dc = 0.0f;
       for (int i = 0; i < 1024; i++)
         zc_dc += (float)local_buf[i];
